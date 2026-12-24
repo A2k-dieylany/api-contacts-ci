@@ -2,7 +2,7 @@ import pytest
 
 from contacts.models import Contact
 
-URL = "/contacts/search"
+URL = "/api/v1/contacts/search"
 pytestmark = pytest.mark.django_db
 
 

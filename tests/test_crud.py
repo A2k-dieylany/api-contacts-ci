@@ -2,7 +2,7 @@ import pytest
 
 from contacts.models import Contact
 
-URL = "/contacts"
+URL = "/api/v1/contacts"
 
 pytestmark = pytest.mark.django_db   # tous les tests de ce fichier accèdent à la base
 

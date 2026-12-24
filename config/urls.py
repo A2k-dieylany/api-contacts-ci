@@ -1,13 +1,21 @@
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from django.contrib import admin
 from django.http import JsonResponse
-from django.urls import include, path
+from django.urls import include, path, re_path
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("schema", SpectacularAPIView.as_view(), name="schema"),
-    path("docs", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
-    path("", include("contacts.urls")),
+
+    # Documentation : un schéma OpenAPI + un Swagger par version
+    path("api/v1/schema", SpectacularAPIView.as_view(
+        api_version="v1", custom_settings={"VERSION": "1.0.0"}), name="schema-v1"),
+    path("api/v1/docs", SpectacularSwaggerView.as_view(url_name="schema-v1"), name="docs-v1"),
+    path("api/v2/schema", SpectacularAPIView.as_view(
+        api_version="v2", custom_settings={"VERSION": "2.0.0"}), name="schema-v2"),
+    path("api/v2/docs", SpectacularSwaggerView.as_view(url_name="schema-v2"), name="docs-v2"),
+
+    # API versionnée : DRF place « v1 » ou « v2 » dans request.version
+    re_path(r"^api/(?P<version>v1|v2)/", include("contacts.urls")),
 ]
 
 
