@@ -49,3 +49,16 @@ class DetailErreurSerializer(serializers.Serializer):
 
 class ErreurSerializer(serializers.Serializer):
     erreur = DetailErreurSerializer()
+
+class ContactSerializerV2(ContactSerializer):
+    """v2 : ajoute « nom_complet » (lecture seule). Toutes les validations v1 sont héritées."""
+
+    nom_complet = serializers.SerializerMethodField(
+        help_text="Prénom et nom réunis (nouveauté v2)."
+    )
+
+    class Meta(ContactSerializer.Meta):
+        fields = [*ContactSerializer.Meta.fields, "nom_complet"]
+
+    def get_nom_complet(self, obj) -> str:
+        return f"{obj.prenom} {obj.nom}".strip()
