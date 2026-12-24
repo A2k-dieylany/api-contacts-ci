@@ -12,8 +12,8 @@ from rest_framework.decorators import action
 from config.exceptions import ParametreManquant
 
 from .models import Contact
-from .pagination import ContactPagination
-from .serializers import ContactSerializer, ErreurSerializer
+from .pagination import ContactPagination, ContactPaginationV2
+from .serializers import ContactSerializer, ContactSerializerV2, ErreurSerializer
 
 # ---------- Exemples affichés dans Swagger ----------
 EXEMPLE_CREATION = OpenApiExample(
@@ -80,11 +80,24 @@ ERREUR_404 = OpenApiResponse(ErreurSerializer, description="Contact introuvable"
 @extend_schema(tags=["Contacts"])
 class ContactViewSet(viewsets.ModelViewSet):
     """CRUD complet : POST, GET (liste paginée), GET {id}, PUT {id}, DELETE {id}."""
+
     queryset = Contact.objects.all()
-    serializer_class = ContactSerializer
-    pagination_class = ContactPagination
     # Le ticket demande PUT : on n'expose pas PATCH
     http_method_names = ["get", "post", "put", "delete", "head", "options"]
+
+    def get_serializer_class(self):
+        """v2 → serializer avec nom_complet ; sinon serializer v1."""
+        if getattr(self.request, "version", None) == "v2":
+            return ContactSerializerV2
+        return ContactSerializer
+
+    @property
+    def pagination_class(self):
+        """v2 → pagination meta/data ; sinon pagination v1."""
+        requete = getattr(self, "request", None)
+        if getattr(requete, "version", None) == "v2":
+            return ContactPaginationV2
+        return ContactPagination
 
     @extend_schema(
         summary="Rechercher des contacts",
@@ -99,7 +112,7 @@ class ContactViewSet(viewsets.ModelViewSet):
                    400: OpenApiResponse(ErreurSerializer, description="Paramètre q manquant")},
     )
     @action(detail=False, methods=["get"], url_path="search")
-    def search(self, request):
+    def search(self, request, *args, **kwargs):
         """GET /contacts/search?q=... : recherche par nom, prénom, email ou groupe."""
         q = request.query_params.get("q", "").strip()
         if not q:
