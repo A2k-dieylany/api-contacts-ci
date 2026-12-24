@@ -85,6 +85,10 @@ REST_FRAMEWORK = {
     # API publique (le ticket ne demande pas d'authentification)
     "DEFAULT_AUTHENTICATION_CLASSES": [],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
+    # Versioning : la version est lue dans l'URL (/api/v1/..., /api/v2/...)
+    "DEFAULT_VERSIONING_CLASS": "rest_framework.versioning.URLPathVersioning",
+    "ALLOWED_VERSIONS": ["v1", "v2"],
+    "DEFAULT_VERSION": "v1",
 }
 
 SPECTACULAR_SETTINGS = {
