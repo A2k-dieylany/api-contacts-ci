@@ -50,32 +50,55 @@ EXEMPLE_404 = OpenApiExample(
 ERREUR_422 = OpenApiResponse(ErreurSerializer, description="Données invalides", examples=[EXEMPLE_422])
 ERREUR_404 = OpenApiResponse(ErreurSerializer, description="Contact introuvable", examples=[EXEMPLE_404])
 
+# Serializer documenté pour chaque version de l'API
+SERIALIZERS_PAR_VERSION = {"v1": ContactSerializer, "v2": ContactSerializerV2}
+
+
+def par_version(fabrique):
+    """Crée une documentation par version, chacune limitée à sa version via versions=[...]."""
+    return [
+        extend_schema(versions=[version], **fabrique(serializer))
+        for version, serializer in SERIALIZERS_PAR_VERSION.items()
+    ]
+
 
 @extend_schema_view(
     list=extend_schema(
         summary="Lister les contacts",
         description="Liste paginée. Paramètres : `page` (numéro de page) et `limit` (taille, max 100).",
     ),
-    create=extend_schema(
+    create=par_version(lambda s: dict(
         summary="Créer un contact",
         description="`nom` obligatoire. `email` facultatif mais valide et unique. "
                     "`groupe` : CLIENT, PARTENAIRE, FOURNISSEUR ou AUTRE.",
         examples=[EXEMPLE_CREATION],
-        responses={201: ContactSerializer, 422: ERREUR_422},
-    ),
-    retrieve=extend_schema(
+        responses={201: s, 422: ERREUR_422},
+    )),
+    retrieve=par_version(lambda s: dict(
         summary="Récupérer un contact",
-        responses={200: ContactSerializer, 404: ERREUR_404},
-    ),
-    update=extend_schema(
+        responses={200: s, 404: ERREUR_404},
+    )),
+    update=par_version(lambda s: dict(
         summary="Modifier un contact",
         examples=[EXEMPLE_CREATION],
-        responses={200: ContactSerializer, 404: ERREUR_404, 422: ERREUR_422},
-    ),
+        responses={200: s, 404: ERREUR_404, 422: ERREUR_422},
+    )),
     destroy=extend_schema(
         summary="Supprimer un contact",
         responses={204: OpenApiResponse(description="Contact supprimé"), 404: ERREUR_404},
     ),
+    search=par_version(lambda s: dict(
+        summary="Rechercher des contacts",
+        description="Recherche partielle, sans tenir compte des majuscules, "
+                    "dans le nom, le prénom et l'email, ou par groupe exact.",
+        parameters=[
+            OpenApiParameter("q", str, required=True, description="Texte recherché (ex. : diop, client)"),
+            OpenApiParameter("page", int, description="Numéro de page"),
+            OpenApiParameter("limit", int, description="Nombre de résultats par page (max 100)"),
+        ],
+        responses={200: s(many=True),
+                   400: OpenApiResponse(ErreurSerializer, description="Paramètre q manquant")},
+    )),
 )
 @extend_schema(tags=["Contacts"])
 class ContactViewSet(viewsets.ModelViewSet):
@@ -99,18 +122,6 @@ class ContactViewSet(viewsets.ModelViewSet):
             return ContactPaginationV2
         return ContactPagination
 
-    @extend_schema(
-        summary="Rechercher des contacts",
-        description="Recherche partielle, sans tenir compte des majuscules, "
-                    "dans le nom, le prénom et l'email, ou par groupe exact.",
-        parameters=[
-            OpenApiParameter("q", str, required=True, description="Texte recherché (ex. : diop, client)"),
-            OpenApiParameter("page", int, description="Numéro de page"),
-            OpenApiParameter("limit", int, description="Nombre de résultats par page (max 100)"),
-        ],
-        responses={200: ContactSerializer(many=True),
-                   400: OpenApiResponse(ErreurSerializer, description="Paramètre q manquant")},
-    )
     @action(detail=False, methods=["get"], url_path="search")
     def search(self, request, *args, **kwargs):
         """GET /contacts/search?q=... : recherche par nom, prénom, email ou groupe."""
