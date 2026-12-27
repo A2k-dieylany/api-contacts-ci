@@ -3,13 +3,8 @@ from django.http import JsonResponse
 from django.urls import include, path, re_path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
-
-def sante(request):
-    return JsonResponse({"statut": "ok"})
-
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("health", sante, name="sante"),
 
     # Documentation : un schéma OpenAPI + un Swagger par version
     path("api/v1/schema", SpectacularAPIView.as_view(

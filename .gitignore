@@ -9,3 +9,7 @@ htmlcov/
 coverage.xml
 rapport-tests.xml
 staticfiles/
+# Elastic Beanstalk Files
+.elasticbeanstalk/*
+!.elasticbeanstalk/*.cfg.yml
+!.elasticbeanstalk/*.global.yml
