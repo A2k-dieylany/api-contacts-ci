@@ -1,7 +1,7 @@
 """Tests du versioning : la v1 reste inchangée, la v2 apporte nom_complet et meta/data."""
-import pytest
 import json
 
+import pytest
 
 pytestmark = pytest.mark.django_db
 
@@ -56,6 +56,7 @@ def test_schema_v2_documente_nom_complet_en_reponse_201(api_client):
     """La doc v2 doit annoncer nom_complet dans la réponse de création."""
     r = api_client.get("/api/v2/schema", {"format": "json"})
     schema = json.loads(r.content)
-    ref = schema["paths"]["/api/v2/contacts"]["post"]["responses"]["201"]["content"]["application/json"]["schema"]["$ref"]
+    post_201 = schema["paths"]["/api/v2/contacts"]["post"]["responses"]["201"]
+    ref = post_201["content"]["application/json"]["schema"]["$ref"]
     assert ref.endswith("/ContactSerializerV2")
     assert "nom_complet" in schema["components"]["schemas"]["ContactSerializerV2"]["properties"]

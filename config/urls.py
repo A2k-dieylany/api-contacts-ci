@@ -1,8 +1,8 @@
-from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import include, path, re_path
-re_path(r"^api/(?P<version>v1|v2)/", include("contacts.urls")),
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+
 urlpatterns = [
     path("admin/", admin.site.urls),
 

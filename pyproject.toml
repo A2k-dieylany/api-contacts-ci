@@ -1,0 +1,8 @@
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+# E/W : style PEP 8 · F : erreurs (imports inutilisés, noms non définis) · I : ordre des imports
+select = ["E", "W", "F", "I"]
