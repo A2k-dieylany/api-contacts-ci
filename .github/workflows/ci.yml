@@ -1,0 +1,77 @@
+name: CI/CD
+
+# Quand le workflow se déclenche
+on:
+  push:
+    branches: ["**"]          # tout push, sur n'importe quelle branche
+  pull_request:
+    branches: [main]          # toute pull request vers main
+
+# Si on pousse deux fois de suite sur la même branche, on annule l'exécution précédente
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------- 1. LINT : qualité du code ----------
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v6
+
+      - name: Installer Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Installer ruff (version figée dans requirements-dev.txt)
+        run: pip install "$(grep -i '^ruff==' requirements-dev.txt)"
+
+      - name: Analyser le code
+        run: ruff check . --output-format=github
+
+  # ---------- 2. TESTS : le code fonctionne ----------
+  tests:
+    name: Tests (pytest + PostgreSQL)
+    runs-on: ubuntu-latest
+    needs: lint               # ne démarre que si le lint a réussi
+
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_DB: contacts_db
+          POSTGRES_USER: contacts_user
+          POSTGRES_PASSWORD: mdp_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DB_URL: postgres://contacts_user:mdp_ci@localhost:5432/contacts_db
+      SECRET_KEY: cle-reservee-aux-tests-ci-pas-un-secret
+      DEBUG: "True"
+      ALLOWED_HOSTS: localhost,127.0.0.1
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v6
+
+      - name: Installer Python 3.12 (avec cache pip)
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Installer les dépendances
+        run: pip install -r requirements-dev.txt
+
+      - name: Lancer les tests avec couverture
+        run: pytest --cov --cov-report=term-missing --cov-fail-under=90
