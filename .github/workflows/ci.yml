@@ -78,19 +78,31 @@ jobs:
 
     # ---------- 3. DÉPLOIEMENT : uniquement sur push vers main ----------
   deploy:
-    name: Déploiement (main uniquement)
-    runs-on: ubuntu-latest
+    name: Déploiement (staging / production)
     needs: [lint, tests]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    environment: production
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging')
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      EB_ENV: ${{ github.ref == 'refs/heads/main' && 'api-contacts-prod' || 'api-contacts-staging' }}
+      APP_URL: ${{ github.ref == 'refs/heads/main' && 'http://api-contacts-prod-dk.af-south-1.elasticbeanstalk.com' || 'http://api-contacts-staging.eba-zznmnhrz.af-south-1.elasticbeanstalk.com' }}
     steps:
-      - name: Déclencher le déploiement
-        env:
-          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::706607446535:role/github-deploy-api-contacts
+          aws-region: af-south-1
+      - name: Installer EB CLI
+        run: pip install awsebcli==3.27.9
+      - name: Déployer
         run: |
-          if [ -z "$DEPLOY_HOOK_URL" ]; then
-            echo "::warning::Secret DEPLOY_HOOK_URL absent : le déploiement sera branché au ticket 916."
-            exit 0
-          fi
-          curl --fail --silent --show-error -X POST "$DEPLOY_HOOK_URL"
-          echo "Déploiement déclenché avec succès."
+          eb init api-contacts --platform python-3.12 --region af-south-1
+          eb deploy "$EB_ENV" --timeout 20
+      - name: Vérifier la santé
+        run: curl --fail --retry 5 --retry-delay 10 "$APP_URL/health"
