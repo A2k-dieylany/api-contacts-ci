@@ -62,3 +62,7 @@ class ContactSerializerV2(ContactSerializer):
 
     class Meta(ContactSerializer.Meta):
         fields = [*ContactSerializer.Meta.fields, "nom_complet"]
+
+
+# Serializer utilisé par chaque version de l'API
+SERIALIZERS_PAR_VERSION = {"v1": ContactSerializer, "v2": ContactSerializerV2}
