@@ -6,6 +6,7 @@ from .models import Contact
 
 # Chiffres, espaces, +, -, parenthèses : ex. "+221 77 123 45 67"
 FORMAT_TELEPHONE = re.compile(r"^\+?[0-9 ()\-]{6,20}$")
+CHIFFRES_MIN_TELEPHONE = 6
 
 
 class ContactSerializer(serializers.ModelSerializer):
@@ -35,11 +36,13 @@ class ContactSerializer(serializers.ModelSerializer):
         return valeur
 
     def validate_telephone(self, valeur):
-        if valeur and not FORMAT_TELEPHONE.match(valeur):
+        if not valeur:
+            return valeur
+        nombre_chiffres = sum(caractere.isdigit() for caractere in valeur)
+        if not FORMAT_TELEPHONE.match(valeur) or nombre_chiffres < CHIFFRES_MIN_TELEPHONE:
             raise serializers.ValidationError(
-                "Numéro invalide : chiffres, espaces, +, - et parenthèses uniquement.")
+                "Numéro invalide : au moins 6 chiffres ; espaces, +, - et parenthèses autorisés.")
         return valeur
-
 class DetailErreurSerializer(serializers.Serializer):
     """Sert uniquement à la documentation : décrit le format des erreurs."""
     code = serializers.CharField()
