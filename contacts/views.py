@@ -52,6 +52,7 @@ ERREUR_404 = OpenApiResponse(ErreurSerializer, description="Contact introuvable"
 
 # Serializer documenté pour chaque version de l'API
 SERIALIZERS_PAR_VERSION = {"v1": ContactSerializer, "v2": ContactSerializerV2}
+PAGINATIONS_PAR_VERSION = {"v1": ContactPagination, "v2": ContactPaginationV2}
 
 
 def par_version(fabrique):
@@ -108,19 +109,16 @@ class ContactViewSet(viewsets.ModelViewSet):
     # Le ticket demande PUT : on n'expose pas PATCH
     http_method_names = ["get", "post", "put", "delete", "head", "options"]
 
+    @property
+    def version_api(self):
+        return getattr(getattr(self, "request", None), "version", None)
+
     def get_serializer_class(self):
-        """v2 → serializer avec nom_complet ; sinon serializer v1."""
-        if getattr(self.request, "version", None) == "v2":
-            return ContactSerializerV2
-        return ContactSerializer
+        return SERIALIZERS_PAR_VERSION.get(self.version_api, ContactSerializer)
 
     @property
     def pagination_class(self):
-        """v2 → pagination meta/data ; sinon pagination v1."""
-        requete = getattr(self, "request", None)
-        if getattr(requete, "version", None) == "v2":
-            return ContactPaginationV2
-        return ContactPagination
+        return PAGINATIONS_PAR_VERSION.get(self.version_api, ContactPagination)
 
     @action(detail=False, methods=["get"], url_path="search")
     def search(self, request, *args, **kwargs):
