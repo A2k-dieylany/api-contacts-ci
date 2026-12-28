@@ -28,5 +28,9 @@ class Contact(models.Model):
         db_table = "contacts"          # nom de table exigé par le ticket
         ordering = ["nom", "prenom"]
 
-    def __str__(self):
+    @property
+    def nom_complet(self):
         return f"{self.prenom} {self.nom}".strip()
+
+    def __str__(self):
+        return self.nom_complet
