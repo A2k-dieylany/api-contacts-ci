@@ -3,6 +3,17 @@ import uuid
 from django.db import models
 
 
+class ContactQuerySet(models.QuerySet):
+    def rechercher(self, terme):
+        """Nom, prénom ou email contenant le terme, ou groupe exact."""
+        return self.filter(
+            models.Q(nom__icontains=terme)
+            | models.Q(prenom__icontains=terme)
+            | models.Q(email__icontains=terme)
+            | models.Q(groupe__iexact=terme)
+        )
+
+
 class Contact(models.Model):
     """Un contact professionnel de la PME (client, partenaire, fournisseur...)."""
 
@@ -23,6 +34,8 @@ class Contact(models.Model):
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    objects = ContactQuerySet.as_manager()
 
     class Meta:
         db_table = "contacts"          # nom de table exigé par le ticket

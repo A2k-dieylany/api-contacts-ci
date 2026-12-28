@@ -7,6 +7,7 @@ from .models import Contact
 # Chiffres, espaces, +, -, parenthèses : ex. "+221 77 123 45 67"
 FORMAT_TELEPHONE = re.compile(r"^\+?[0-9 ()\-]{6,20}$")
 CHIFFRES_MIN_TELEPHONE = 6
+LONGUEUR_MIN_NOM = 2
 
 
 class ContactSerializer(serializers.ModelSerializer):
@@ -19,8 +20,8 @@ class ContactSerializer(serializers.ModelSerializer):
         extra_kwargs = {"email": {"validators": []}}
 
     def validate_nom(self, valeur):
-        if len(valeur) < 2:
-            raise serializers.ValidationError("Le nom doit contenir au moins 2 caractères.")
+        if len(valeur) < LONGUEUR_MIN_NOM:
+            raise serializers.ValidationError(f"Le nom doit contenir au moins {LONGUEUR_MIN_NOM} caractères.")
         return valeur
 
     def validate_email(self, valeur):

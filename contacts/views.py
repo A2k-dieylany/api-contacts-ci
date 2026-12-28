@@ -1,4 +1,3 @@
-from django.db.models import Q
 from rest_framework import viewsets
 from rest_framework.decorators import action
 
@@ -34,17 +33,11 @@ class ContactViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["get"], url_path="search")
     def search(self, request, *args, **kwargs):
         """GET /contacts/search?q=... : recherche par nom, prénom, email ou groupe."""
-        q = request.query_params.get("q", "").strip()
-        if not q:
+        terme = request.query_params.get("q", "").strip()
+        if not terme:
             raise ParametreManquant("Le paramètre de recherche « q » est obligatoire.")
 
-        filtre = (
-            Q(nom__icontains=q)
-            | Q(prenom__icontains=q)
-            | Q(email__icontains=q)
-            | Q(groupe__iexact=q)
-        )
-        resultats = self.get_queryset().filter(filtre)
+        resultats = self.get_queryset().rechercher(terme)
 
         page = self.paginate_queryset(resultats)
         serializer = self.get_serializer(page, many=True)

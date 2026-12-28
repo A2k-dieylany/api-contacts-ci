@@ -60,27 +60,27 @@ documenter_vue = extend_schema_view(
         summary="Lister les contacts",
         description="Liste paginée. Paramètres : `page` (numéro de page) et `limit` (taille, max 100).",
     ),
-    create=par_version(lambda s: dict(
+    create=par_version(lambda serializer: dict(
         summary="Créer un contact",
         description="`nom` obligatoire. `email` facultatif mais valide et unique. "
                     "`groupe` : CLIENT, PARTENAIRE, FOURNISSEUR ou AUTRE.",
         examples=[EXEMPLE_CREATION],
-        responses={201: s, 422: ERREUR_422},
+        responses={201: serializer, 422: ERREUR_422},
     )),
-    retrieve=par_version(lambda s: dict(
+    retrieve=par_version(lambda serializer: dict(
         summary="Récupérer un contact",
-        responses={200: s, 404: ERREUR_404},
+        responses={200: serializer, 404: ERREUR_404},
     )),
-    update=par_version(lambda s: dict(
+    update=par_version(lambda serializer: dict(
         summary="Modifier un contact",
         examples=[EXEMPLE_CREATION],
-        responses={200: s, 404: ERREUR_404, 422: ERREUR_422},
+        responses={200: serializer, 404: ERREUR_404, 422: ERREUR_422},
     )),
     destroy=extend_schema(
         summary="Supprimer un contact",
         responses={204: OpenApiResponse(description="Contact supprimé"), 404: ERREUR_404},
     ),
-    search=par_version(lambda s: dict(
+    search=par_version(lambda serializer: dict(
         summary="Rechercher des contacts",
         description="Recherche partielle, sans tenir compte des majuscules, "
                     "dans le nom, le prénom et l'email, ou par groupe exact.",
@@ -89,7 +89,7 @@ documenter_vue = extend_schema_view(
             OpenApiParameter("page", int, description="Numéro de page"),
             OpenApiParameter("limit", int, description="Nombre de résultats par page (max 100)"),
         ],
-        responses={200: s(many=True),
+        responses={200: serializer(many=True),
                    400: OpenApiResponse(ErreurSerializer, description="Paramètre q manquant")},
     )),
 )
